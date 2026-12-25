@@ -1,0 +1,6 @@
+{
+  "name": "Symphony Web Kit",
+  "description": "An Internet Explorer 10-inspired browser workbench powered by the Symphony Web Kit rendering engine, featuring a cross-platform Vulkan/Metal Graphics Abstraction Layer, live WebGPU initialization, W3C and Web 3.5 standards inspection, and a KVM virtio-gpu console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
