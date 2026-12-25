@@ -1,50 +1,30 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Bookmark,
   CloudSun,
-  Code2,
-  Cpu,
-  Globe,
-  Layers,
+  ExternalLink,
   Mail,
   Newspaper,
   Search,
-  ShieldCheck,
   TrendingDown,
   TrendingUp,
   X,
 } from 'lucide-react';
-import {
-  BACKEND_LABELS,
-  HostPlatform,
-  NativeBackendType,
-  WebGPUContextState,
-} from '../engine/gal/types';
 import {
   MARKET_SNAPSHOT,
   PORTAL_CATEGORIES,
   PORTAL_STORIES,
   PortalCategory,
   PortalStory,
+  QUICK_BOOKMARKS,
   TRENDING_TOPICS,
   WEATHER_PRESETS,
 } from '../engine/portalContent';
 
 export interface StartPageViewProps {
-  platform: HostPlatform;
-  activeBackend: NativeBackendType;
-  webgpuState: WebGPUContextState | null;
   onNavigate: (url: string) => void;
-  onSelectPlatform: (platform: HostPlatform) => void;
 }
-
-const ENGINE_SHORTCUTS = [
-  { url: 'symphony://graphics', title: 'Graphics Layer', meta: '7 Backends', icon: Layers },
-  { url: 'symphony://sandbox', title: 'Web Stack Sandbox', meta: '12 Presets', icon: Code2 },
-  { url: 'symphony://kvm', title: 'KVM & virtio-gpu', meta: 'Ring Buffer', icon: Cpu },
-  { url: 'symphony://standards', title: 'W3C & Web 3.5', meta: '33 Probes', icon: ShieldCheck },
-  { url: 'symphony://architecture', title: 'Source Inspector', meta: '6 Languages', icon: Globe },
-];
 
 const PortalImage: React.FC<{
   src: string;
@@ -72,13 +52,7 @@ const PortalImage: React.FC<{
   );
 };
 
-export const StartPageView: React.FC<StartPageViewProps> = ({
-  platform,
-  activeBackend,
-  webgpuState,
-  onNavigate,
-  onSelectPlatform,
-}) => {
+export const StartPageView: React.FC<StartPageViewProps> = ({ onNavigate }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<PortalCategory>('Top Stories');
   const [selectedStory, setSelectedStory] = useState<PortalStory | null>(null);
@@ -113,17 +87,16 @@ export const StartPageView: React.FC<StartPageViewProps> = ({
     if (
       lower.startsWith('http://') ||
       lower.startsWith('https://') ||
-      lower.startsWith('symphony://') ||
       (trimmed.includes('.') && !trimmed.includes(' '))
     ) {
       onNavigate(trimmed);
       return;
     }
-    if (filteredStories.length === 1) {
-      setSelectedStory(filteredStories[0]);
+    if (filteredStories.length > 0) {
+      setActiveCategory('Top Stories');
       return;
     }
-    setActiveCategory('Top Stories');
+    onNavigate(`https://search.yahoo.com/search?p=${encodeURIComponent(trimmed)}`);
   };
 
   const handleWebSearch = () => {
@@ -160,10 +133,10 @@ export const StartPageView: React.FC<StartPageViewProps> = ({
               <div className="relative flex-1 flex items-center">
                 <input
                   type="search"
-                  aria-label="Search Symphony portal or enter a URL"
+                  aria-label="Search the web or enter a URL"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search stories, topics, or type a URL..."
+                  placeholder="Search the web or enter a URL..."
                   className="w-full h-11 pl-4 pr-10 text-sm bg-slate-50 dark:bg-[#0D1117] border border-slate-300 dark:border-slate-700 border-r-0 rounded-l-md text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#6001D2] dark:focus:border-[#A78BFA]"
                 />
                 {searchQuery && (
@@ -209,50 +182,32 @@ export const StartPageView: React.FC<StartPageViewProps> = ({
           {/* Portal Category Navigation Strip */}
           <nav
             aria-label="Portal sections"
-            className="flex items-center justify-between gap-4 border-t border-slate-100 dark:border-slate-800/80 pt-2.5 overflow-x-auto"
+            className="flex items-center gap-5 border-t border-slate-100 dark:border-slate-800/80 pt-2.5 overflow-x-auto"
           >
-            <div className="flex items-center gap-5 shrink-0">
-              {PORTAL_CATEGORIES.map((category) => (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() => setActiveCategory(category)}
-                  className={`text-sm font-medium pb-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    activeCategory === category
-                      ? 'border-[#6001D2] dark:border-[#A78BFA] text-[#6001D2] dark:text-[#C4B5FD]'
-                      : 'border-transparent text-slate-700 dark:text-slate-300 hover:text-[#6001D2] dark:hover:text-[#C4B5FD]'
-                  }`}
-                >
-                  {category}
-                </button>
-              ))}
-            </div>
-
-            <div className="hidden lg:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
-              <span>{platform}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono text-slate-700 dark:text-slate-300">
-                {BACKEND_LABELS[activeBackend]}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {webgpuState
-                  ? webgpuState.status === 'native-ready'
-                    ? 'WebGPU native'
-                    : 'WebGPU bridged'
-                  : 'WebGPU ready'}
-              </span>
-            </div>
+            {PORTAL_CATEGORIES.map((category) => (
+              <button
+                key={category}
+                type="button"
+                onClick={() => setActiveCategory(category)}
+                className={`text-sm font-medium pb-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeCategory === category
+                    ? 'border-[#6001D2] dark:border-[#A78BFA] text-[#6001D2] dark:text-[#C4B5FD]'
+                    : 'border-transparent text-slate-700 dark:text-slate-300 hover:text-[#6001D2] dark:hover:text-[#C4B5FD]'
+                }`}
+              >
+                {category}
+              </button>
+            ))}
           </nav>
 
           {mailOpen && (
             <div className="p-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#161B22] flex flex-wrap items-center justify-between gap-4 text-xs">
               <div className="space-y-1">
                 <div className="font-semibold text-slate-900 dark:text-slate-100">
-                  Symphony Inbox Preview
+                  Mail Sign-In
                 </div>
                 <p className="text-slate-600 dark:text-slate-400">
-                  3 unread engine digests: Rust/Flutter/Kotlin GAL release, 33 W3C probe report, and WebSQL sandbox notes.
+                  Open webmail directly in this browser tab.
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -260,16 +215,16 @@ export const StartPageView: React.FC<StartPageViewProps> = ({
                   type="button"
                   onClick={() => {
                     setMailOpen(false);
-                    setActiveCategory('Engine');
+                    onNavigate('https://mail.yahoo.com');
                   }}
                   className="font-medium text-[#6001D2] dark:text-[#C4B5FD] hover:underline whitespace-nowrap cursor-pointer"
                 >
-                  View Engine Digests
+                  Open Yahoo Mail
                 </button>
                 <button
                   type="button"
                   onClick={() => setMailOpen(false)}
-                  aria-label="Close inbox preview"
+                  aria-label="Close mail panel"
                   className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -280,7 +235,7 @@ export const StartPageView: React.FC<StartPageViewProps> = ({
         </div>
       </section>
 
-      {/* Main 2-Column Yahoo Portal Body */}
+      {/* Main 2-Column Portal Body */}
       <div className="mx-auto max-w-[1280px] px-5 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Primary News & Editorial Stream */}
@@ -330,21 +285,30 @@ export const StartPageView: React.FC<StartPageViewProps> = ({
                 )}
               </article>
             ) : (
-              <div className="p-10 rounded-lg border border-slate-200 dark:border-slate-800 text-center space-y-2">
+              <div className="p-10 rounded-lg border border-slate-200 dark:border-slate-800 text-center space-y-3">
                 <Newspaper className="w-6 h-6 text-slate-400 mx-auto" />
                 <p className="text-sm text-slate-600 dark:text-slate-400">
-                  No stories matched &ldquo;{searchQuery}&rdquo;.
+                  No local headlines matched &ldquo;{searchQuery}&rdquo;.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setActiveCategory('Top Stories');
-                  }}
-                  className="text-xs font-medium text-[#6001D2] dark:text-[#C4B5FD] hover:underline cursor-pointer"
-                >
-                  Reset feed
-                </button>
+                <div className="flex items-center justify-center gap-4">
+                  <button
+                    type="button"
+                    onClick={handleWebSearch}
+                    className="px-4 py-2 text-xs font-medium text-white bg-[#6001D2] hover:bg-[#5000B0] rounded-md cursor-pointer"
+                  >
+                    Search the Web
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setActiveCategory('Top Stories');
+                    }}
+                    className="text-xs font-medium text-[#6001D2] dark:text-[#C4B5FD] hover:underline cursor-pointer"
+                  >
+                    Reset feed
+                  </button>
+                </div>
               </div>
             )}
 
@@ -393,11 +357,11 @@ export const StartPageView: React.FC<StartPageViewProps> = ({
               </div>
             )}
 
-            {/* Compact Headlines & Engine Briefs */}
+            {/* Compact Headlines */}
             {briefStories.length > 0 && (
               <section className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
                 <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  Latest from Symphony &amp; Web Engineering
+                  More Headlines
                 </h2>
                 <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {briefStories.map((story) => (
@@ -550,69 +514,46 @@ export const StartPageView: React.FC<StartPageViewProps> = ({
               </ul>
             </section>
 
-            {/* Symphony Browser Engine Workspaces */}
-            <section className="p-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161B22] space-y-3.5">
+            {/* Browser Bookmarks */}
+            <section className="p-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161B22] space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  Symphony Engine Tools
+                  Quick Sites
                 </h2>
-                <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded">
-                  {(['windows', 'linux', 'macos'] as HostPlatform[]).map((os) => (
-                    <button
-                      key={os}
-                      type="button"
-                      onClick={() => onSelectPlatform(os)}
-                      className={`px-1.5 py-0.5 text-[11px] font-medium rounded transition-colors cursor-pointer ${
-                        platform === os
-                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                          : 'text-slate-500 dark:text-slate-400'
-                      }`}
-                    >
-                      {os === 'windows' ? 'Win' : os === 'linux' ? 'Lin' : 'Mac'}
-                    </button>
-                  ))}
-                </div>
+                <Bookmark className="w-3.5 h-3.5 text-slate-400" />
               </div>
-
-              <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                {ENGINE_SHORTCUTS.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.url}
-                      type="button"
-                      onClick={() => onNavigate(item.url)}
-                      className="w-full py-2.5 flex items-center justify-between gap-3 text-left group cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Icon className="w-4 h-4 text-slate-400 group-hover:text-[#6001D2] dark:group-hover:text-[#C4B5FD] shrink-0 transition-colors" />
-                        <span className="text-xs font-medium text-slate-800 dark:text-slate-200 group-hover:text-[#6001D2] dark:group-hover:text-[#C4B5FD] truncate transition-colors">
-                          {item.title}
-                        </span>
-                      </div>
-                      <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
-                        {item.meta}
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="grid grid-cols-2 gap-2">
+                {QUICK_BOOKMARKS.map((site) => (
+                  <button
+                    key={site.url}
+                    type="button"
+                    onClick={() => onNavigate(site.url)}
+                    className="flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-[#0D1117] border border-slate-200 dark:border-slate-800 hover:border-[#6001D2] dark:hover:border-[#A78BFA] rounded-md transition-colors cursor-pointer"
+                  >
+                    <span className="truncate">{site.label}</span>
+                    <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
+                  </button>
+                ))}
               </div>
             </section>
           </aside>
         </div>
 
-        {/* Quiet Portal Footer */}
+        {/* Quiet Browser Footer */}
         <footer className="mt-10 pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-          <div>Symphony Web Kit · Netscape/Mozilla offshoot · IE10 shell lineage</div>
+          <div>Symphony Web Kit Browser</div>
           <div className="flex flex-wrap items-center gap-4">
-            {ENGINE_SHORTCUTS.map((item) => (
+            {PORTAL_CATEGORIES.map((category) => (
               <button
-                key={item.url}
+                key={category}
                 type="button"
-                onClick={() => onNavigate(item.url)}
+                onClick={() => {
+                  setActiveCategory(category);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
                 className="hover:text-[#6001D2] dark:hover:text-[#C4B5FD] cursor-pointer whitespace-nowrap"
               >
-                {item.title}
+                {category}
               </button>
             ))}
           </div>
@@ -677,27 +618,11 @@ export const StartPageView: React.FC<StartPageViewProps> = ({
                 ))}
               </div>
 
-              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                {selectedStory.internalRoute ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const route = selectedStory.internalRoute!;
-                      setSelectedStory(null);
-                      onNavigate(route);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#6001D2] hover:bg-[#5000B0] dark:bg-[#7C3AED] dark:hover:bg-[#6D28D9] rounded-md cursor-pointer"
-                  >
-                    Open Related Workspace
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                ) : (
-                  <span />
-                )}
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end">
                 <button
                   type="button"
                   onClick={() => setSelectedStory(null)}
-                  className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-md cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-white bg-[#6001D2] hover:bg-[#5000B0] dark:bg-[#7C3AED] dark:hover:bg-[#6D28D9] rounded-md cursor-pointer"
                 >
                   Close
                 </button>

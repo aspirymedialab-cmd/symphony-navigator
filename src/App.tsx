@@ -3,35 +3,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Home,
   Moon,
   Plus,
   RotateCw,
   Sun,
   X,
 } from 'lucide-react';
-import {
-  BackendAdapterInfo,
-  CommandSubmissionResult,
-  DEFAULT_SYMPHONY_WGSL,
-  detectHostPlatform,
-  HostPlatform,
-  initializeWebGPUContext,
-  NativeBackendType,
-  PowerPreference,
-  SwapchainConfig,
-  SymphonyGraphicsRouter,
-  WebGPUContextState,
-} from './engine/gal';
 import { StartPageView } from './components/StartPageView';
-import { GalWorkbenchView } from './components/GalWorkbenchView';
-import { SandboxView } from './components/SandboxView';
-import { KvmConsoleView } from './components/KvmConsoleView';
-import { StandardsView } from './components/StandardsView';
-import { ArchitectureView } from './components/ArchitectureView';
 import { WebPageView } from './components/WebPageView';
 
 interface BrowserTab {
@@ -42,70 +25,46 @@ interface BrowserTab {
   historyIndex: number;
 }
 
-const ROUTE_TITLES: Record<string, string> = {
-  'symphony://start': 'Start',
-  'symphony://graphics': 'Graphics Layer',
-  'symphony://sandbox': 'Sandbox',
-  'symphony://kvm': 'KVM Console',
-  'symphony://standards': 'Standards',
-  'symphony://architecture': 'Source Code',
-};
-
-const QUICK_ROUTES = [
-  { url: 'symphony://start', label: 'Start' },
-  { url: 'symphony://graphics', label: 'Graphics' },
-  { url: 'symphony://sandbox', label: 'Sandbox' },
-  { url: 'symphony://kvm', label: 'KVM' },
-  { url: 'symphony://standards', label: 'Standards' },
-  { url: 'symphony://architecture', label: 'Source' },
-];
-
 const STORAGE_THEME_KEY = 'symphony_theme';
-const STORAGE_PLATFORM_KEY = 'symphony_platform';
-const STORAGE_BACKEND_KEY = 'symphony_backend';
+const HOME_URL = 'symphony://home';
 
 function normalizeUrl(raw: string): string {
   const trimmed = raw.trim();
-  if (!trimmed) return 'symphony://start';
+  if (!trimmed) return HOME_URL;
 
   const lower = trimmed.toLowerCase();
   if (lower.startsWith('javascript:') || lower.startsWith('data:') || lower.startsWith('vbscript:')) {
-    return 'symphony://start';
+    return HOME_URL;
   }
 
-  if (lower.startsWith('symphony://') && ROUTE_TITLES[lower]) {
-    return lower;
+  if (lower === 'symphony://home' || lower === 'symphony://start' || lower === 'home') {
+    return HOME_URL;
   }
 
   if (lower.startsWith('http://') || lower.startsWith('https://')) {
     return trimmed;
   }
 
-  // Exact or prefix match for internal symphony routes without protocol
-  const internalMatch = Object.keys(ROUTE_TITLES).find((r) => {
-    const slug = r.replace('symphony://', '');
-    return slug === lower || slug.startsWith(lower);
-  });
-  if (internalMatch && !trimmed.includes('.')) {
-    return internalMatch;
-  }
-
-  // Treat bare domains like "example.com" or "localhost:3000" as URLs
-  if (trimmed.includes('.') || lower.startsWith('localhost')) {
+  if ((trimmed.includes('.') && !trimmed.includes(' ')) || lower.startsWith('localhost')) {
     const scheme = lower.startsWith('localhost') ? 'http://' : 'https://';
     return `${scheme}${trimmed}`;
   }
 
-  return 'symphony://start';
+  // Plain words act like a default browser omnibox search
+  return `https://search.yahoo.com/search?p=${encodeURIComponent(trimmed)}`;
 }
 
 function getTabTitle(url: string): string {
-  if (ROUTE_TITLES[url]) return ROUTE_TITLES[url];
+  if (url === HOME_URL) return 'Home';
   try {
     const parsed = new URL(url);
+    if (parsed.hostname === 'search.yahoo.com') {
+      const q = parsed.searchParams.get('p');
+      return q ? `${q} - Search` : 'Search';
+    }
     return parsed.hostname.replace(/^www\./, '');
   } catch {
-    return 'Web Page';
+    return 'New Tab';
   }
 }
 
@@ -121,37 +80,6 @@ function createTab(url: string): BrowserTab {
 }
 
 export default function App() {
-  const routerRef = useRef<SymphonyGraphicsRouter | null>(null);
-  if (!routerRef.current) {
-    let savedPlatform: HostPlatform | undefined;
-    let savedBackend: NativeBackendType | undefined;
-    try {
-      const raw = localStorage.getItem(STORAGE_PLATFORM_KEY);
-      if (raw === 'windows' || raw === 'linux' || raw === 'macos') {
-        savedPlatform = raw;
-      }
-      const rawB = localStorage.getItem(STORAGE_BACKEND_KEY);
-      if (
-        rawB === 'vulkan' ||
-        rawB === 'metal' ||
-        rawB === 'directx12' ||
-        rawB === 'opengl' ||
-        rawB === 'opencl' ||
-        rawB === 'orochi' ||
-        rawB === 'rtxkit'
-      ) {
-        savedBackend = rawB;
-      }
-    } catch {
-      savedPlatform = undefined;
-      savedBackend = undefined;
-    }
-    routerRef.current = new SymphonyGraphicsRouter(
-      savedPlatform ?? detectHostPlatform(),
-      savedBackend
-    );
-  }
-
   const [dark, setDark] = useState<boolean>(() => {
     try {
       return localStorage.getItem(STORAGE_THEME_KEY) === 'dark';
@@ -160,42 +88,15 @@ export default function App() {
     }
   });
 
-  const [tabs, setTabs] = useState<BrowserTab[]>(() => [
-    createTab('symphony://start'),
-    createTab('symphony://graphics'),
-    createTab('symphony://architecture'),
-  ]);
+  const [tabs, setTabs] = useState<BrowserTab[]>(() => [createTab(HOME_URL)]);
   const [activeTabId, setActiveTabId] = useState<string>(() => tabs[0].id);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
-  const [addressInput, setAddressInput] = useState<string>(activeTab.url);
+  const [addressInput, setAddressInput] = useState<string>(
+    activeTab.url === HOME_URL ? '' : activeTab.url
+  );
 
-  const [platform, setPlatform] = useState<HostPlatform>(() => routerRef.current!.getPlatform());
-  const [activeBackend, setActiveBackend] = useState<NativeBackendType>(() =>
-    routerRef.current!.getBackendType()
-  );
-  const [adapterInfo, setAdapterInfo] = useState<BackendAdapterInfo>(() =>
-    routerRef.current!.getAdapterInfo()
-  );
-  const [swapchain, setSwapchain] = useState<SwapchainConfig>(() =>
-    routerRef.current!.getSwapchain()
-  );
-  const [lastSubmission, setLastSubmission] = useState<CommandSubmissionResult | null>(() => {
-    const router = routerRef.current!;
-    return router.submitFrame(
-      router.buildSampleSceneCommands({
-        timeSec: 0,
-        sceneMode: 0,
-        triangleCount: 128,
-        wireframe: false,
-        wgslSource: DEFAULT_SYMPHONY_WGSL,
-      })
-    );
-  });
-  const [webgpuState, setWebgpuState] = useState<WebGPUContextState | null>(null);
-  const [isInitializingGpu, setIsInitializingGpu] = useState(false);
-
-  // Sync Tailwind dark class on <html>
   useEffect(() => {
     const root = document.documentElement;
     if (dark) {
@@ -210,123 +111,9 @@ export default function App() {
     }
   }, [dark]);
 
-  // Keep address bar synced when switching tabs
   useEffect(() => {
-    setAddressInput(activeTab.url);
+    setAddressInput(activeTab.url === HOME_URL ? '' : activeTab.url);
   }, [activeTab.id, activeTab.url]);
-
-  // Initialize basic WebGPU context state once on mount so adapter metadata is populated
-  useEffect(() => {
-    let active = true;
-    initializeWebGPUContext({
-      platform,
-      backend: activeBackend,
-      powerPreference: 'high-performance',
-    }).then((state) => {
-      if (active) setWebgpuState(state);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const submitSampleFrame = useCallback(
-    (options?: {
-      sceneMode?: number;
-      triangleCount?: number;
-      wireframe?: boolean;
-      wgslSource?: string;
-    }) => {
-      const router = routerRef.current!;
-      const commands = router.buildSampleSceneCommands({
-        timeSec: Number((performance.now() / 1000).toFixed(2)),
-        sceneMode: options?.sceneMode ?? 0,
-        triangleCount: options?.triangleCount ?? 128,
-        wireframe: options?.wireframe ?? false,
-        wgslSource: options?.wgslSource ?? DEFAULT_SYMPHONY_WGSL,
-      });
-      setLastSubmission(router.submitFrame(commands));
-    },
-    []
-  );
-
-  const handleSelectPlatform = useCallback(
-    async (nextPlatform: HostPlatform) => {
-      const router = routerRef.current!;
-      const info = router.setPlatform(nextPlatform);
-      const nextBackend = router.getBackendType();
-      setPlatform(nextPlatform);
-      setActiveBackend(nextBackend);
-      setAdapterInfo(info);
-      setSwapchain(router.getSwapchain());
-      try {
-        localStorage.setItem(STORAGE_PLATFORM_KEY, nextPlatform);
-        localStorage.setItem(STORAGE_BACKEND_KEY, nextBackend);
-      } catch {
-        // Ignore storage errors
-      }
-      submitSampleFrame();
-      const gpu = await initializeWebGPUContext({
-        platform: nextPlatform,
-        backend: nextBackend,
-        powerPreference: webgpuState?.powerPreference ?? 'high-performance',
-      });
-      setWebgpuState(gpu);
-    },
-    [submitSampleFrame, webgpuState?.powerPreference]
-  );
-
-  const handleSelectBackend = useCallback(
-    async (nextBackend: NativeBackendType) => {
-      const router = routerRef.current!;
-      const info = router.setBackend(nextBackend);
-      setActiveBackend(router.getBackendType());
-      setAdapterInfo(info);
-      setSwapchain(router.getSwapchain());
-      try {
-        localStorage.setItem(STORAGE_BACKEND_KEY, router.getBackendType());
-      } catch {
-        // Ignore storage errors
-      }
-      submitSampleFrame();
-      const gpu = await initializeWebGPUContext({
-        platform,
-        backend: router.getBackendType(),
-        powerPreference: webgpuState?.powerPreference ?? 'high-performance',
-      });
-      setWebgpuState(gpu);
-    },
-    [platform, submitSampleFrame, webgpuState?.powerPreference]
-  );
-
-  const handleUpdateSwapchain = useCallback(
-    (partial: Partial<SwapchainConfig>) => {
-      const router = routerRef.current!;
-      const next = router.updateSwapchain(partial);
-      setSwapchain(next);
-      setAdapterInfo(router.getAdapterInfo());
-      submitSampleFrame();
-    },
-    [submitSampleFrame]
-  );
-
-  const handleInitializeWebGPU = useCallback(
-    async (powerPreference: PowerPreference, canvas: HTMLCanvasElement | null) => {
-      setIsInitializingGpu(true);
-      try {
-        const result = await initializeWebGPUContext({
-          platform,
-          backend: activeBackend,
-          powerPreference,
-          canvas,
-        });
-        setWebgpuState(result);
-      } finally {
-        setIsInitializingGpu(false);
-      }
-    },
-    [platform, activeBackend]
-  );
 
   const navigateTab = useCallback(
     (url: string) => {
@@ -345,7 +132,7 @@ export default function App() {
           };
         })
       );
-      setAddressInput(target);
+      setAddressInput(target === HOME_URL ? '' : target);
     },
     [activeTabId]
   );
@@ -373,7 +160,7 @@ export default function App() {
   };
 
   const addTab = () => {
-    const t = createTab('symphony://start');
+    const t = createTab(HOME_URL);
     setTabs((prev) => [...prev, t]);
     setActiveTabId(t.id);
   };
@@ -397,71 +184,20 @@ export default function App() {
     navigateTab(addressInput);
   };
 
-  const renderPage = () => {
-    if (activeTab.url.startsWith('http://') || activeTab.url.startsWith('https://')) {
-      return <WebPageView url={activeTab.url} onNavigateInternal={navigateTab} />;
-    }
-
-    switch (activeTab.url) {
-      case 'symphony://graphics':
-        return (
-          <GalWorkbenchView
-            platform={platform}
-            activeBackend={activeBackend}
-            adapterInfo={adapterInfo}
-            swapchain={swapchain}
-            lastSubmission={lastSubmission}
-            webgpuState={webgpuState}
-            isInitializingGpu={isInitializingGpu}
-            onSelectPlatform={handleSelectPlatform}
-            onSelectBackend={handleSelectBackend}
-            onUpdateSwapchain={handleUpdateSwapchain}
-            onInitializeWebGPU={handleInitializeWebGPU}
-            onSubmitFrame={submitSampleFrame}
-          />
-        );
-      case 'symphony://sandbox':
-        return <SandboxView />;
-      case 'symphony://kvm':
-        return (
-          <KvmConsoleView
-            platform={platform}
-            activeBackend={activeBackend}
-            onForwardToGal={() => submitSampleFrame({ sceneMode: 1 })}
-          />
-        );
-      case 'symphony://standards':
-        return <StandardsView />;
-      case 'symphony://architecture':
-        return <ArchitectureView />;
-      case 'symphony://start':
-      default:
-        return (
-          <StartPageView
-            platform={platform}
-            activeBackend={activeBackend}
-            webgpuState={webgpuState}
-            onNavigate={navigateTab}
-            onSelectPlatform={handleSelectPlatform}
-          />
-        );
-    }
-  };
-
   return (
-    <div className="min-h-full flex flex-col bg-[#F4F6F9] dark:bg-[#0D1117] text-slate-900 dark:text-slate-100">
-      {/* Compact Top Bar: Brand + Tabs + Quick Routes + Theme */}
-      <header className="sticky top-0 z-30 h-10 bg-white/95 dark:bg-[#161B22]/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 px-4">
-        <div className="flex items-center gap-4 min-w-0 flex-1">
+    <div className="min-h-full flex flex-col bg-white dark:bg-[#0D1117] text-slate-900 dark:text-slate-100">
+      {/* Minimal Browser Tab Strip */}
+      <header className="sticky top-0 z-30 h-10 bg-slate-100/95 dark:bg-[#161B22]/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 px-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1 h-full">
           <button
             type="button"
-            onClick={() => navigateTab('symphony://start')}
-            className="font-display text-sm font-semibold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={() => navigateTab(HOME_URL)}
+            className="font-display text-sm font-semibold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 cursor-pointer px-1"
           >
-            Symphony Web Kit
+            Symphony
           </button>
 
-          <div className="flex items-center gap-1 overflow-x-auto h-10">
+          <div className="flex items-center gap-1 overflow-x-auto h-full">
             {tabs.map((tab) => {
               const isActive = tab.id === activeTabId;
               return (
@@ -476,11 +212,11 @@ export default function App() {
                   }}
                   className={`group flex items-center gap-2 px-3 h-full text-xs font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? 'border-[#0078D4] bg-slate-50/90 dark:bg-[#0D1117] text-slate-900 dark:text-white'
+                      ? 'border-[#6001D2] dark:border-[#A78BFA] bg-white dark:bg-[#0D1117] text-slate-900 dark:text-white'
                       : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  <span className="max-w-[140px] truncate">{tab.title}</span>
+                  <span className="max-w-[160px] truncate">{tab.title}</span>
                   {tabs.length > 1 && (
                     <button
                       type="button"
@@ -498,45 +234,34 @@ export default function App() {
               type="button"
               aria-label="New tab"
               onClick={addTab}
-              className="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer shrink-0"
+              className="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer shrink-0 rounded hover:bg-slate-200/70 dark:hover:bg-slate-800"
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <nav className="hidden lg:flex items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-400">
-            {QUICK_ROUTES.slice(1).map((r) => (
-              <button
-                key={r.url}
-                type="button"
-                onClick={() => navigateTab(r.url)}
-                className={`whitespace-nowrap shrink-0 cursor-pointer transition-colors hover:text-slate-900 dark:hover:text-white ${
-                  activeTab.url === r.url ? 'text-[#0078D4] dark:text-sky-400' : ''
-                }`}
-              >
-                {r.label}
-              </button>
-            ))}
-          </nav>
-
-          <button
-            type="button"
-            aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-            onClick={() => setDark((d) => !d)}
-            className="w-7 h-7 rounded-md border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
-          >
-            {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-          </button>
-        </div>
+        <button
+          type="button"
+          aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+          onClick={() => setDark((d) => !d)}
+          className="w-7 h-7 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0D1117] flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+        >
+          {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+        </button>
       </header>
 
       {/* Main Browser Viewport */}
-      <main className="flex-1">{renderPage()}</main>
+      <main className="flex-1" key={`${activeTab.id}_${reloadNonce}`}>
+        {activeTab.url.startsWith('http://') || activeTab.url.startsWith('https://') ? (
+          <WebPageView url={activeTab.url} onNavigateInternal={navigateTab} />
+        ) : (
+          <StartPageView onNavigate={navigateTab} />
+        )}
+      </main>
 
       {/* IE10-Style Bottom Address Bar */}
-      <footer className="sticky bottom-0 z-30 h-[52px] bg-white/95 dark:bg-[#161B22]/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 flex items-center gap-3 px-4">
+      <footer className="sticky bottom-0 z-30 h-[52px] bg-white/95 dark:bg-[#161B22]/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 flex items-center gap-2.5 px-4">
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
@@ -556,25 +281,30 @@ export default function App() {
           >
             <ArrowRight className="w-4 h-4" />
           </button>
+          <button
+            type="button"
+            aria-label="Home"
+            onClick={() => navigateTab(HOME_URL)}
+            className="w-8 h-8 rounded-full border border-slate-300 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+          >
+            <Home className="w-3.5 h-3.5" />
+          </button>
         </div>
 
         <form onSubmit={handleAddressSubmit} className="flex-1 flex items-center gap-2 min-w-0">
           <div className="relative flex-1 flex items-center min-w-0">
             <input
               type="text"
-              aria-label="Bottom address bar"
+              aria-label="Address bar"
               value={addressInput}
               onChange={(e) => setAddressInput(e.target.value)}
-              className="w-full h-9 pl-3.5 pr-9 text-xs font-mono bg-slate-100 dark:bg-[#0D1117] border border-slate-200 dark:border-slate-700 rounded focus:outline-none focus:border-[#0078D4] text-slate-900 dark:text-slate-100"
-              placeholder="Enter URL (e.g. example.com or symphony://graphics)"
+              className="w-full h-9 pl-3.5 pr-9 text-xs bg-slate-100 dark:bg-[#0D1117] border border-slate-200 dark:border-slate-700 rounded focus:outline-none focus:border-[#6001D2] dark:focus:border-[#A78BFA] text-slate-900 dark:text-slate-100"
+              placeholder="Search or enter website name"
             />
             <button
               type="button"
               aria-label="Reload page"
-              onClick={() => {
-                submitSampleFrame();
-                navigateTab(addressInput);
-              }}
+              onClick={() => setReloadNonce((n) => n + 1)}
               className="absolute right-2.5 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
             >
               <RotateCw className="w-3.5 h-3.5" />
@@ -582,7 +312,7 @@ export default function App() {
           </div>
           <button
             type="submit"
-            className="h-9 px-4 text-xs font-medium text-white bg-[#0078D4] hover:bg-[#006abc] rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="h-9 px-4 text-xs font-medium text-white bg-[#6001D2] hover:bg-[#5000B0] dark:bg-[#7C3AED] dark:hover:bg-[#6D28D9] rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Go
           </button>
