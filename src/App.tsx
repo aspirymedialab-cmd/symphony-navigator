@@ -161,8 +161,8 @@ export default function App() {
   });
 
   const [tabs, setTabs] = useState<BrowserTab[]>(() => [
-    createTab('symphony://graphics'),
     createTab('symphony://start'),
+    createTab('symphony://graphics'),
     createTab('symphony://architecture'),
   ]);
   const [activeTabId, setActiveTabId] = useState<string>(() => tabs[0].id);

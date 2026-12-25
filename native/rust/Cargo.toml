@@ -1,0 +1,20 @@
+[package]
+name = "symphony-webkit-gal"
+version = "0.1.0"
+edition = "2021"
+description = "Symphony Web Kit Graphics Abstraction Layer (Vulkan, DirectX 12, Metal, OpenGL, OpenCL, AMD Orochi, NVIDIA RTX Kit, WebGPU)"
+
+[lib]
+name = "symphony_gal"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["vulkan", "opengl", "opencl"]
+vulkan = []
+directx12 = []
+metal = []
+opengl = []
+opencl = []
+orochi = []
+rtxkit = []
+webgpu = []

@@ -1,0 +1,14 @@
+name: symphony_webkit_gal
+description: Symphony Web Kit Graphics Abstraction Layer for Flutter / Dart 3
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

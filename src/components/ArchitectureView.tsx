@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
-import { Check, Copy, Download } from 'lucide-react';
+import { Archive, Check, Copy, Download } from 'lucide-react';
 import { getSourceModulesByLanguage, SourceLanguageTab } from '../engine/sourceCatalog';
+import { downloadCmakeZip } from '../engine/zipExport';
 
 const LANGUAGE_TABS: Array<{ id: SourceLanguageTab; label: string }> = [
   { id: 'cpp', label: 'Native C++20' },
   { id: 'csharp', label: 'C# (.NET 8)' },
-  { id: 'typescript', label: 'TypeScript (Web)' },
+  { id: 'rust', label: 'Rust' },
+  { id: 'flutter', label: 'Flutter (Dart)' },
+  { id: 'kotlin', label: 'Kotlin' },
+  { id: 'typescript', label: 'TypeScript' },
 ];
 
 export const ArchitectureView: React.FC = () => {
@@ -13,6 +17,7 @@ export const ArchitectureView: React.FC = () => {
   const modules = getSourceModulesByLanguage(language);
   const [selectedId, setSelectedId] = useState(modules[0].id);
   const [copied, setCopied] = useState(false);
+  const [exportNote, setExportNote] = useState<string | null>(null);
 
   const activeModule = modules.find((m) => m.id === selectedId) ?? modules[0];
 
@@ -44,34 +49,69 @@ export const ArchitectureView: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportZip = (includeBindings: boolean) => {
+    const { fileCount, filename } = downloadCmakeZip(includeBindings);
+    setExportNote(`Exported ${filename} (${fileCount} files)`);
+    setTimeout(() => setExportNote(null), 3500);
+  };
+
   return (
     <div className="mx-auto max-w-[1280px] px-6 py-8 space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
-        <div className="space-y-1.5">
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-            Architecture &amp; Native Source Inspector
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Browse, copy, and download the real native C++20, C# (.NET 8 + P/Invoke), and TypeScript
-            source files for Symphony Web Kit.
-          </p>
+      <header className="space-y-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+              Architecture &amp; Native Source Inspector
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Browse, copy, and download the real native C++20, C# (.NET 8), Rust, Flutter (Dart),
+              Kotlin, and TypeScript source files for Symphony Web Kit.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleExportZip(false)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#161B22] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              <Archive className="w-3.5 h-3.5" />
+              Export CMake ZIP (C++)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleExportZip(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md bg-[#0078D4] hover:bg-[#006abc] text-white whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              <Archive className="w-3.5 h-3.5" />
+              Export Full ZIP (All Languages)
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800/80 rounded-md">
-          {LANGUAGE_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => handleLanguageChange(tab.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                language === tab.id
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800/80 rounded-md">
+            {LANGUAGE_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleLanguageChange(tab.id)}
+                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  language === tab.id
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {exportNote && (
+            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
+              {exportNote}
+            </span>
+          )}
         </div>
       </header>
 
@@ -127,8 +167,8 @@ export const ArchitectureView: React.FC = () => {
             <text x="580" y="174" textAnchor="middle" fontSize="13" fontWeight="600" fill="#ffffff">
               GAL Router
             </text>
-            <text x="580" y="196" textAnchor="middle" fontSize="11" fill="#cbd5e1">
-              C++20 / C# / TS
+            <text x="580" y="196" textAnchor="middle" fontSize="9.5" fill="#cbd5e1">
+              C++ · C# · Rust · Dart · Kt · TS
             </text>
             <text x="580" y="214" textAnchor="middle" fontSize="10" fill="#94a3b8">
               Platform &amp; API Dispatch

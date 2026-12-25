@@ -7,6 +7,8 @@
 export type StandardCategory =
   | 'Graphics'
   | 'Layout'
+  | 'Web Stack'
+  | 'Database'
   | 'Web 3.5'
   | 'Security'
   | 'Concurrency'
@@ -208,6 +210,136 @@ export function runStandardsProbe(): StandardProbeResult[] {
       browserSupported: hasWindow && 'VideoDecoder' in window,
       symphonyTarget: 'Native',
       detail: 'Zero-copy decoded frame import into Vulkan VkImage and Metal MTLTexture targets.',
+    },
+    {
+      id: 'html5-parser',
+      name: 'HTML (HTML5 Living Standard)',
+      spec: 'WHATWG HTML5',
+      category: 'Web Stack',
+      browserSupported: hasWindow && typeof DOMParser === 'function',
+      symphonyTarget: 'Native',
+      detail: 'Semantic document parsing feeding directly into the Netscape/WebKit DOM tree.',
+    },
+    {
+      id: 'dhtml-dom',
+      name: 'DHTML (Dynamic DOM & Events)',
+      spec: 'DOM Level 4 / CSSOM',
+      category: 'Web Stack',
+      browserSupported: hasWindow && typeof document?.addEventListener === 'function',
+      symphonyTarget: 'Native',
+      detail: 'Live DOM mutations, event bubbling, and transition-driven UI updates.',
+    },
+    {
+      id: 'css3-cascade',
+      name: 'CSS (Cascade, Variables & Transforms)',
+      spec: 'W3C CSS3 / Variables 1',
+      category: 'Web Stack',
+      browserSupported: hasCss && CSS.supports('--symphony', '1'),
+      symphonyTarget: 'Native',
+      detail: 'Custom properties, animations, and GPU-composited transform layers.',
+    },
+    {
+      id: 'javascript-es2024',
+      name: 'JavaScript (ECMAScript 2024)',
+      spec: 'ECMA-262',
+      category: 'Web Stack',
+      browserSupported: hasWindow && typeof Promise === 'function' && typeof Map === 'function',
+      symphonyTarget: 'Native',
+      detail: 'Async/await, private class fields, ES modules, and Web Worker execution.',
+    },
+    {
+      id: 'typescript-esm',
+      name: 'TypeScript (ES Module Pipeline)',
+      spec: 'TypeScript 5.x -> ESM',
+      category: 'Web Stack',
+      browserSupported: hasWindow && typeof Symbol === 'function',
+      symphonyTarget: 'GAL Bridge',
+      detail: 'Type-stripped ES modules compiled ahead-of-time or at the dev server edge.',
+    },
+    {
+      id: 'angularjs-shim',
+      name: 'Angular.js (1.x Directive Shim)',
+      spec: 'AngularJS 1.x / Digest',
+      category: 'Web Stack',
+      browserSupported: hasWindow && typeof MutationObserver === 'function',
+      symphonyTarget: 'GAL Bridge',
+      detail: 'Compatibility shim for $scope two-way binding and custom element directives.',
+    },
+    {
+      id: 'aspnet-gateway',
+      name: 'ASP.NET (Razor / Blazor WASM)',
+      spec: 'ASP.NET Core 8 / WASM',
+      category: 'Web Stack',
+      browserSupported: hasWindow && typeof WebAssembly === 'object',
+      symphonyTarget: 'GAL Bridge',
+      detail: 'Renders Razor server views and hosts Blazor WebAssembly apps over the GAL bridge.',
+    },
+    {
+      id: 'php-fastcgi',
+      name: 'PHP (8.3 FastCGI Gateway)',
+      spec: 'PHP SAPI / FastCGI',
+      category: 'Web Stack',
+      browserSupported: hasWindow && typeof fetch === 'function',
+      symphonyTarget: 'GAL Bridge',
+      detail: 'Streams server-rendered PHP HTML and JSON endpoints over HTTP/2 and HTTP/3.',
+    },
+    {
+      id: 'nodejs-bridge',
+      name: 'Node.js (ESM & WebSocket Server)',
+      spec: 'Node.js 22 LTS',
+      category: 'Web Stack',
+      browserSupported: hasWindow && typeof WebSocket === 'function',
+      symphonyTarget: 'GAL Bridge',
+      detail: 'Supports SSR streaming, API proxy routes, and local dev server toolchains.',
+    },
+    {
+      id: 'ruby-rack',
+      name: 'Ruby (Rack 3 / ERB Gateway)',
+      spec: 'Ruby 3.3 / Rack',
+      category: 'Web Stack',
+      browserSupported: hasWindow && typeof fetch === 'function',
+      symphonyTarget: 'GAL Bridge',
+      detail: 'Routes Rack HTTP middleware and ERB template views into Symphony tabs.',
+    },
+    {
+      id: 'python3-runtime',
+      name: 'Python 3 (Pyodide WASM / ASGI)',
+      spec: 'Python 3.12',
+      category: 'Web Stack',
+      browserSupported: hasWindow && typeof WebAssembly === 'object',
+      symphonyTarget: 'GAL Bridge',
+      detail: 'Runs Pyodide WebAssembly kernels locally or connects to ASGI/FastAPI backends.',
+    },
+    {
+      id: 'websql-shim',
+      name: 'WebSQL (Legacy SQLite Shim)',
+      spec: 'W3C WebSQL -> IndexedDB/OPFS',
+      category: 'Database',
+      browserSupported: hasWindow && ('openDatabase' in window || 'indexedDB' in window),
+      symphonyTarget: 'GAL Bridge',
+      detail: 'Maps legacy openDatabase() SQL calls onto IndexedDB/OPFS-backed storage.',
+    },
+    {
+      id: 'dbms-adapter',
+      name: 'DBMS (SQL & Document Adapter)',
+      spec: 'IndexedDB 3 / OPFS SQLite',
+      category: 'Database',
+      browserSupported: hasWindow && 'indexedDB' in window,
+      symphonyTarget: 'Native',
+      detail: 'Transactional client storage and relational query bridge for web apps.',
+    },
+    {
+      id: 'firebase-sdk',
+      name: 'Firebase (Client SDK Transport)',
+      spec: 'REST / WebSocket / Offline DB',
+      category: 'Database',
+      browserSupported:
+        hasWindow &&
+        typeof fetch === 'function' &&
+        typeof WebSocket === 'function' &&
+        'indexedDB' in window,
+      symphonyTarget: 'Native',
+      detail: 'Meets Fetch, WebSocket, and IndexedDB persistence requirements for Firebase Web SDK.',
     },
   ];
 }

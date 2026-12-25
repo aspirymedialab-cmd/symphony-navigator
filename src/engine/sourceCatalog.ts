@@ -24,7 +24,22 @@ import csharpGalSource from '../../native/csharp/SymphonyGal.cs?raw';
 import csharpProgramSource from '../../native/csharp/Program.cs?raw';
 import csharpProjSource from '../../native/csharp/SymphonyWebKit.csproj?raw';
 
-export type SourceLanguageTab = 'cpp' | 'csharp' | 'typescript';
+import rustLibSource from '../../native/rust/src/lib.rs?raw';
+import rustCargoSource from '../../native/rust/Cargo.toml?raw';
+
+import flutterGalSource from '../../native/flutter/lib/symphony_gal.dart?raw';
+import flutterPubspecSource from '../../native/flutter/pubspec.yaml?raw';
+
+import kotlinGalSource from '../../native/kotlin/SymphonyGal.kt?raw';
+import kotlinGradleSource from '../../native/kotlin/build.gradle.kts?raw';
+
+export type SourceLanguageTab =
+  | 'cpp'
+  | 'csharp'
+  | 'rust'
+  | 'flutter'
+  | 'kotlin'
+  | 'typescript';
 
 export interface SourceModuleEntry {
   id: string;
@@ -94,6 +109,63 @@ export const CSHARP_SOURCE_MODULES: SourceModuleEntry[] = [
     title: '.NET 8 Project File',
     role: 'Configures net8.0 target framework, nullable reference types, and unsafe interop support.',
     code: csharpProjSource,
+  },
+];
+
+export const RUST_SOURCE_MODULES: SourceModuleEntry[] = [
+  {
+    id: 'rs-lib',
+    language: 'rust',
+    path: 'native/rust/src/lib.rs',
+    title: 'Symphony GAL Crate (Rust 2021)',
+    role: 'Zero-cost enums, GraphicsBackend trait, all 7 backends, WebGPU bridge initialization, and unit tests.',
+    code: rustLibSource,
+  },
+  {
+    id: 'rs-cargo',
+    language: 'rust',
+    path: 'native/rust/Cargo.toml',
+    title: 'Cargo Package Manifest',
+    role: 'Defines the symphony-gal crate metadata, library targets, and Rust 2021 edition.',
+    code: rustCargoSource,
+  },
+];
+
+export const FLUTTER_SOURCE_MODULES: SourceModuleEntry[] = [
+  {
+    id: 'dart-gal',
+    language: 'flutter',
+    path: 'native/flutter/lib/symphony_gal.dart',
+    title: 'Flutter / Dart 3 GAL & Widget Shell',
+    role: 'Sealed command classes, cross-platform SymphonyGraphicsRouter, WebGPU init, and SymphonyGalView widget.',
+    code: flutterGalSource,
+  },
+  {
+    id: 'dart-pubspec',
+    language: 'flutter',
+    path: 'native/flutter/pubspec.yaml',
+    title: 'Flutter Package Manifest',
+    role: 'Declares Dart SDK constraint and Flutter framework configuration for Symphony Web Kit.',
+    code: flutterPubspecSource,
+  },
+];
+
+export const KOTLIN_SOURCE_MODULES: SourceModuleEntry[] = [
+  {
+    id: 'kt-gal',
+    language: 'kotlin',
+    path: 'native/kotlin/SymphonyGal.kt',
+    title: 'Kotlin 2.0 GAL & Host Entry Point',
+    role: 'Sealed RenderCommand hierarchy, all 7 backend implementations, WebGPU bootstrap, and main() demo.',
+    code: kotlinGalSource,
+  },
+  {
+    id: 'kt-gradle',
+    language: 'kotlin',
+    path: 'native/kotlin/build.gradle.kts',
+    title: 'Gradle Kotlin DSL Build Script',
+    role: 'Configures Kotlin/JVM 2.0 toolchain and application entry point for SymphonyGalKt.',
+    code: kotlinGradleSource,
   },
 ];
 
@@ -181,7 +253,18 @@ export const GAL_SOURCE_MODULES: SourceModuleEntry[] = [
 ];
 
 export function getSourceModulesByLanguage(lang: SourceLanguageTab): SourceModuleEntry[] {
-  if (lang === 'cpp') return CPP_SOURCE_MODULES;
-  if (lang === 'csharp') return CSHARP_SOURCE_MODULES;
-  return GAL_SOURCE_MODULES;
+  switch (lang) {
+    case 'cpp':
+      return CPP_SOURCE_MODULES;
+    case 'csharp':
+      return CSHARP_SOURCE_MODULES;
+    case 'rust':
+      return RUST_SOURCE_MODULES;
+    case 'flutter':
+      return FLUTTER_SOURCE_MODULES;
+    case 'kotlin':
+      return KOTLIN_SOURCE_MODULES;
+    case 'typescript':
+      return GAL_SOURCE_MODULES;
+  }
 }

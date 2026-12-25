@@ -6,6 +6,8 @@ const CATEGORIES: Array<'All' | StandardCategory> = [
   'All',
   'Graphics',
   'Layout',
+  'Web Stack',
+  'Database',
   'Web 3.5',
   'Security',
   'Concurrency',
